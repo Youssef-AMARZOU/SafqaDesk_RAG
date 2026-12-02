@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafqaDesk</title>
+<link rel="stylesheet" href="/static/style.css?v=9">
+<script>(function(){var t=localStorage.getItem("safqa.theme");if(t==="dark"||t==="blue")document.documentElement.dataset.theme=t;})();</script>
+</head>
+<body>
+<!-- Hand-drawn look [2026-11-30] ("Imperfect Doodles", MIT, github.com/072777/imperfect-doodles):
+     wobble filters for single-stroke borders, and icons drawn by hand, each slightly different. -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="rough-a"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+  <filter id="rough-b"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3.4"/></filter>
+  <filter id="rough-c"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="27"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12.3 5.1c-.3 4.7.2 9.2-.4 13.8M5.3 11.9c4.5.2 8.9-.3 13.4.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4.6 14.2c-.3 2.1.1 4.2.4 5.5 4.8.4 9.6.1 14.3.3.3-1.9.4-3.7.2-5.7M12.1 15.6c.3-3.7-.3-7.4.1-10.9M8.2 8.5c1.5-1.3 2.7-2.8 3.9-4 1.3 1.1 2.5 2.5 3.7 3.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.7 4.2c3.5-.3 6.3 2.3 6.1 5.9-.2 3.4-3 6.2-6.5 6-3.3-.2-5.8-2.9-5.6-6.3.2-3.1 2.8-5.6 6-5.6zM15.3 15.2c1.5 1.4 3 3.2 4.5 4.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M6.4 4.7c-.5 5-.2 10 .1 15.1 3.9.3 7.8.1 11.6-.2.4-5 .1-10-.2-14.8-3.8-.3-7.7-.4-11.5-.1zM9.1 12.5c.8.9 1.8 2 2.5 2.8 1.6-2.2 3-4.3 4.6-6.3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M4.4 15.1c0 1.6.2 3.2.6 4.8 4.8.1 9.8.3 14.5-.2.2-1.5 0-3.1-.3-4.7M12 4.5c-.3 3.6.2 7.2-.1 10.5M8 11.5c1.4 1.2 2.7 2.6 4 3.7 1.2-1.3 2.4-2.7 3.8-3.9"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M5.1 6.1c4.5-.7 9.3-.5 13.9.3.5 3 .3 6.1-.2 8.9-2.6.3-5.2 0-7.8.3-1.5 1.4-3 2.6-4.6 3.8.3-1.3.5-2.5.6-3.7-.8 0-1.5-.1-2.2-.3-.4-3-.3-6.1.3-9.3z"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M4.6 5.4c4.9-.4 9.8-.2 14.8.1.2 4.5.1 9-.3 13.6-4.8.3-9.6.2-14.4-.2-.3-4.4-.3-9 0-13.5zM4.9 9.9c4.8-.3 9.6.2 14.4-.2M10.2 5.6c-.4 4.5.2 9-.2 13.4"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><path d="M7.2 6.9c3.3-.4 6.6-.2 9.9.2.4 3.3.3 6.7-.2 10-3.2.4-6.5.3-9.8-.1-.4-3.4-.3-6.8.1-10.1zM10.1 10.2c1.3-.2 2.6 0 3.9.1.1 1.2 0 2.5-.1 3.7-1.3.1-2.6.1-3.9-.1-.1-1.2-.1-2.5.1-3.7zM9.6 3.9c0 1 .1 2 0 3M14.4 4c.1 1 0 2-.1 2.9M9.7 17.2c.1 1 0 2 .1 2.9M14.5 17.1c0 1 .1 2 0 3M3.9 9.8c1 0 2 .1 3.1 0M3.8 14.3c1.1.1 2.1 0 3.2.1M17.1 9.7c1 .1 2 0 3 .1M17.2 14.2c1 0 2 .1 3 0"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">Safqa<span>Desk</span> <small>MVP</small></div>
+  <label class="tender"><span data-i18n="tender_label">Dossier</span>
+    <select id="tenderSelect" data-i18n-aria="tender_aria"></select>
+  </label>
+  <button id="newTender" class="ghost"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="new_tender">Nouveau dossier</span></button>
+  <div class="spacer"></div>
+  <label class="lang"><span data-i18n="lang_label">Langue</span>
+    <select id="langSelect"></select>
+  </label>
+  <label class="theme"><span data-i18n="theme_label">Thème</span>
+    <select id="themeSelect">
+      <option value="light" data-i18n="theme_light">Clair</option>
+      <option value="dark" data-i18n="theme_dark">Sombre</option>
+      <option value="blue" data-i18n="theme_blue">Bleu nuit</option>
+    </select>
+  </label>
+  <button id="aiBtn" class="ghost" type="button" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg><span data-i18n="ai_btn">Modèle IA</span></button>
+  <span id="modeBadge" class="badge" data-i18n="mode_local">Mode local</span>
+</header>
+
+<!-- AI model panel [2026-11-30]: local Ollama by default; an external service needs a key and explicit consent.
+     BPDE passages are never sent to an external service. -->
+<dialog id="aiDialog" class="ai" aria-labelledby="aiTitle">
+  <form id="aiForm" novalidate>
+    <h2 id="aiTitle" data-i18n="ai_title">Modèle IA</h2>
+    <p class="hint" data-i18n="ai_intro"></p>
+    <p id="aiEnv" class="warn" data-i18n="ai_env" hidden></p>
+    <label class="field"><span data-i18n="ai_provider">Fournisseur</span>
+      <select id="aiProvider"></select></label>
+    <p id="aiNote" class="note"></p>
+    <label class="field"><span data-i18n="ai_url">Adresse du service</span>
+      <input id="aiUrl" type="url" dir="ltr" spellcheck="false" autocomplete="off"></label>
+    <label class="field"><span data-i18n="ai_model">Modèle</span>
+      <span class="inline">
+        <input id="aiModel" list="aiModels" dir="ltr" spellcheck="false" autocomplete="off" placeholder="qwen2.5:3b">
+        <button type="button" id="aiList" class="ghost"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="ai_list">Lister les modèles</span></button>
+      </span></label>
+    <datalist id="aiModels"></datalist>
+    <div id="aiKeyRow">
+      <label class="field"><span data-i18n="ai_key">Clé d'API</span>
+        <input id="aiKey" type="password" dir="ltr" spellcheck="false" autocomplete="off"></label>
+      <p class="hint" data-i18n="ai_key_note"></p>
+    </div>
+    <label id="aiConsentRow" class="consent"><input type="checkbox" id="aiConsent"><span id="aiConsentText"></span></label>
+    <label class="consent"><input type="checkbox" id="aiCag"><span data-i18n="ai_cag">Tout le dossier en cache (CAG)</span></label>
+    <div id="aiCagRow" hidden>
+      <p class="hint" data-i18n="ai_cag_note"></p>
+      <label class="field"><span data-i18n="ai_ctx">Taille du contexte du modèle (tokens)</span>
+        <input id="aiCtx" type="number" min="2048" max="4000000" step="1024" dir="ltr"></label>
+    </div>
+    <p id="aiMsg" class="msg" role="status" aria-live="polite"></p>
+    <div class="row actions">
+      <button type="submit" id="aiSave"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="ai_save">Enregistrer</span></button>
+      <button type="button" id="aiTest" class="ghost"><span data-i18n="ai_test">Tester</span></button>
+      <button type="button" id="aiReset" class="ghost"><span data-i18n="ai_reset">Revenir au mode sans IA</span></button>
+      <button type="button" id="aiClose" class="ghost"><span data-i18n="ai_close">Fermer</span></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Optional LandingAI cloud reader [2026-12-01]: the user's own key; whole PDF sent; never the BPDE. -->
+<dialog id="adeDialog" class="ai" aria-labelledby="adeTitle">
+  <form id="adeForm" novalidate>
+    <h2 id="adeTitle" data-i18n="ade_title">LandingAI</h2>
+    <p class="hint" data-i18n="ade_intro"></p>
+    <p class="note" data-i18n="ade_cost"></p>
+    <label class="field"><span data-i18n="ade_region">Région</span>
+      <select id="adeRegion">
+        <option value="eu" data-i18n="ade_region_eu">Europe</option>
+        <option value="us" data-i18n="ade_region_us">États-Unis</option>
+      </select></label>
+    <label class="field"><span data-i18n="ade_key">Clé LandingAI</span>
+      <input id="adeKey" type="password" dir="ltr" spellcheck="false" autocomplete="off"></label>
+    <label class="consent"><input type="checkbox" id="adeConsent"><span data-i18n="ade_agree"></span></label>
+    <p id="adeMsg" class="msg" role="status" aria-live="polite"></p>
+    <div class="row actions">
+      <button type="submit"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="ai_save">Enregistrer</span></button>
+      <button type="button" id="adeRemove" class="ghost"><span data-i18n="ade_remove">Supprimer la clé</span></button>
+      <button type="button" id="adeClose" class="ghost"><span data-i18n="ai_close">Fermer</span></button>
+    </div>
+  </form>
+</dialog>
+
+<main class="layout">
+  <nav class="side" data-i18n-aria="docs_aria">
+    <h2 data-i18n="docs_title">Pièces du DCE</h2>
+    <ul id="docList" class="docs"></ul>
+    <label class="upload">
+      <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="add_pdf">Ajouter des PDF</span></span>
+    </label>
+    <p class="hint" data-i18n="hint_kind"></p>
+    <p id="uploadMsg" class="msg" role="status"></p>
+    <button id="adeBtn" type="button" class="ghost cloud" aria-haspopup="dialog"><span data-i18n="ade_btn">Lecteur cloud LandingAI</span></button>
+  </nav>
+
+  <section class="viewer" data-i18n-aria="viewer_aria">
+    <div class="viewer-bar">
+      <div id="docTabs" class="tabs"></div>
+      <div class="pager" dir="ltr">
+        <button id="prevPage" class="ghost" data-i18n-aria="prev_page">‹</button>
+        <span id="pageInfo">—</span>
+        <button id="nextPage" class="ghost" data-i18n-aria="next_page">›</button>
+      </div>
+    </div>
+    <div class="canvas" id="canvas">
+      <div class="empty" id="viewerEmpty">
+        <svg class="doodle" viewBox="0 0 120 96" aria-hidden="true">
+          <path d="M30.5 12.4c11.2-.9 22.6-.6 33.9-.2 4.6 4.3 9.1 8.9 13.5 13.6.4 16.9.2 34-.4 51.1-15.8.8-31.6.6-47.3-.3-.6-21.3-.7-42.8.3-64.2z"/>
+          <path d="M64.2 12.6c-.4 4.4-.1 9 .3 13.3 4.6.3 9.2.1 13.6-.1"/>
+          <path d="M40.1 37.6c9.6-.5 19.3.3 28.8-.2M39.6 47.9c8.1.4 16.3-.3 24.2.3M40.4 58.1c6.4-.3 12.7.2 19-.1"/>
+          <path d="M80.3 52.2c6.6-.6 12 4.4 11.6 11-.4 6.3-5.8 11.1-12.1 10.6-6-.5-10.4-5.5-10-11.4.4-5.6 4.9-9.8 10.5-10.2zM89.4 72.1c3.4 3.2 6.4 6.6 9.9 9.6"/>
+        </svg>
+        <p data-i18n="viewer_empty"></p>
+      </div>
+      <img id="pageImg" alt="" hidden>
+    </div>
+  </section>
+
+  <aside class="copilot" data-i18n-aria="copilot_aria">
+    <div class="panel-tabs" role="tablist">
+      <button role="tab" class="active" data-panel="qa"><svg class="ico" aria-hidden="true"><use href="#i-bubble"/></svg><span data-i18n="tab_qa">Questions</span></button>
+      <button role="tab" data-panel="bpde"><svg class="ico" aria-hidden="true"><use href="#i-sheet"/></svg><span data-i18n="tab_bpde">Audit BPDE</span></button>
+    </div>
+
+    <div id="panel-qa" class="panel">
+      <form id="askForm">
+        <textarea id="question" rows="3" data-i18n-ph="q_placeholder"></textarea>
+        <div class="row">
+          <label><input type="checkbox" value="RC" class="kind" checked> RC</label>
+          <label><input type="checkbox" value="CPS" class="kind" checked> CPS</label>
+          <label><input type="checkbox" value="BPDE" class="kind"> BPDE</label>
+          <label><input type="checkbox" value="AUTRE" class="kind" checked> <span data-i18n="kind_other">Autres</span></label>
+          <button type="submit"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="ask_btn">Demander</span></button>
+        </div>
+      </form>
+      <div id="answer" class="answer"></div>
+    </div>
+
+    <div id="panel-bpde" class="panel" hidden>
+      <div class="row">
+        <button id="runAudit"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="run_audit">Lancer l'audit</span></button>
+        <a id="exportXlsx" class="button ghost" href="#" download><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="export_xlsx">Exporter .xlsx</span></a>
+      </div>
+      <div id="bpdeOut"></div>
+    </div>
+  </aside>
+</main>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=9"></script>
+</body>
+</html>
