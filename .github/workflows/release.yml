@@ -1,0 +1,137 @@
+# Build + SignPath code signing + GitHub Release [2026-12-02]
+#
+# Triggers on every version tag (v*). Runs on a GitHub-hosted Windows runner:
+#   tests -> PyInstaller bundle -> Inno Setup installer -> SignPath signs the
+#   .exe -> the signed installer replaces the asset on the GitHub Release.
+#
+# Required repository configuration (Settings -> Secrets and variables):
+#   Secret  SIGNPATH_API_TOKEN            SignPath API token (submitter on the project)
+#   Variable SIGNPATH_ORGANIZATION_ID     SignPath organization GUID
+#   Variable SIGNPATH_PROJECT_SLUG        e.g. safqadesk
+#   Variable SIGNPATH_SIGNING_POLICY_SLUG e.g. release-signing
+#
+# SignPath prerequisites: the repository must be added as a GitHub project in
+# SignPath (signpath.org -> open source program) and the SignPath GitHub App
+# installed on the repository.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Build, sign, release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.22.2
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build PyInstaller bundle
+        run: >
+          python -m PyInstaller --noconfirm --clean --onedir --console --name SafqaDesk
+          --icon packaging/safqadesk.ico
+          --add-data "safqadesk/static;safqadesk/static"
+          --paths .
+          --collect-submodules uvicorn
+          --hidden-import safqadesk.server
+          --distpath build/dist --workpath build/work --specpath build
+          packaging/launcher.py
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc packaging\SafqaDesk.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+
+      - name: Read installer version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path packaging\SafqaDesk.iss -Pattern '#define AppVersion "(.+?)"' |
+                  Select-Object -First 1
+          if (-not $line) { throw "AppVersion not found in SafqaDesk.iss" }
+          $v = $line.Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "path=build\installer\SafqaDesk-Setup-$v.exe" >> $env:GITHUB_OUTPUT
+          Write-Host "Installer version: $v"
+
+      - name: Upload unsigned installer
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: safqadesk-setup-unsigned
+          path: ${{ steps.version.outputs.path }}
+          archive: false
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        id: signpath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: build/signed
+          skip-decompress: true
+
+      - name: Verify signature
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path build\signed -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "No signed .exe found in build/signed" }
+          $sig = Get-AuthenticodeSignature -FilePath $exe.FullName
+          Write-Host "Status: $($sig.Status)"
+          Write-Host "Signer: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw "Signature status is $($sig.Status)" }
+
+      - name: Upload signed artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safqadesk-setup-signed
+          path: build/signed/*
+          if-no-files-found: error
+
+      - name: Attach signed installer to release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $exe = Get-ChildItem -Path build\signed -Filter *.exe | Select-Object -First 1
+          gh release view $tag --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo "${{ github.repository }}" `
+              --title "SafqaDesk $tag" --generate-notes
+          }
+          gh release upload $tag $exe.FullName `
+            --repo "${{ github.repository }}" --clobber
