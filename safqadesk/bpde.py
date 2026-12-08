@@ -22,6 +22,8 @@ UNITS = {
     "m3": "m3", "m³": "m3", "m2": "m2", "m²": "m2", "ml": "ml", "m": "m",
     "kg": "kg", "t": "T", "u": "U", "f": "F", "ft": "F", "forfait": "F",
     "ens": "Ens", "ensemble": "Ens", "l": "L", "nbre": "U", "nb": "U",
+    # [2026-12-06] forfait / pièce abbreviations seen in public DQEs
+    "ff": "F", "fft": "F", "pce": "U", "pces": "U", "pc": "U", "pcs": "U", "piece": "U", "pieces": "U",
 }
 
 # (keywords in designation, expected units, exclusions) — trade coherence, warnings only
@@ -90,7 +92,7 @@ def _map_header(row: list) -> dict | None:
             if key == "unit":
                 hit = c.startswith("unite") or c in ("u", "u.")
             elif key == "num":
-                hit = c.startswith(("n°", "no", "numero", "prix n", "art")) and "unitaire" not in c
+                hit = c.startswith(("n°", "no", "num", "prix n", "art")) and "unitaire" not in c
             elif key == "pu":
                 hit = ("unitaire" in c and "lettre" not in c) or c in ("pu", "p.u", "p.u.")
             elif key == "total":
@@ -250,17 +252,29 @@ def extract_bpde(pdf_path: Path, doc_name: str | None = None) -> dict:
                     else:
                         declared["ht"] = value
                     continue
+                num = str(get("num") or "").strip()
+                others = [get(k) for k in ("unit", "qty", "pu", "total") if k in mapping]
                 if not designation:
+                    # [2026-12-08] merged cells can shift a section row off the Num. /
+                    # Désignation columns ("['', '100', '', '', 'Généralités', ...]"):
+                    # a short "number + title" row with no unit or quantity is a heading
+                    texts = [" ".join(str(c).split()) for c in row if str(c or "").strip()]
+                    title = " ".join(texts)
+                    if (not num and all(str(o or "").strip() == "" for o in others)
+                            and len(texts) >= 2 and len(title) <= 100
+                            and (re.match(r"^\d+(?:\.\d+)*$", texts[0]) or _is_heading(title))):
+                        section = title
                     continue
-                others = [get(k) for k in ("num", "unit", "qty", "pu", "total") if k in mapping]
                 if all(str(o or "").strip() == "" for o in others):
-                    if _is_heading(designation) or not lines:
-                        section = designation
+                    # [2026-12-06] a numbered row with no unit or quantity ("100 Généralités")
+                    # is a section heading, not a price line
+                    if num or _is_heading(designation) or not lines:
+                        section = f"{num} {designation}".strip()
                     else:
                         lines[-1]["designation"] += " " + designation
                     continue
                 lines.append({
-                    "num": str(get("num") or "").strip(),
+                    "num": num,
                     "designation": designation,
                     "unit_raw": str(get("unit") or "").strip(),
                     "qty": parse_num(get("qty")),

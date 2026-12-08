@@ -50,14 +50,16 @@ jobs:
 
       - name: Build PyInstaller bundle
         run: >
-          python -m PyInstaller --noconfirm --clean --onedir --console --name SafqaDesk
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name SafqaDesk
           --icon packaging/safqadesk.ico
           --add-data "safqadesk/static;safqadesk/static"
+          --add-data "packaging/safqadesk.ico;."
           --paths .
           --collect-submodules uvicorn
           --hidden-import safqadesk.server
-          --distpath build/dist --workpath build/work --specpath build
-          packaging/launcher.py
+          --collect-all webview
+          --distpath build/dist_desktop --workpath build/work_desktop --specpath build/spec_desktop
+          packaging/desktop.py
 
       - name: Install Inno Setup 6
         run: choco install innosetup --no-progress -y

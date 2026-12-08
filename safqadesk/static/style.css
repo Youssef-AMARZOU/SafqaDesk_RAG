@@ -51,6 +51,10 @@ input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; bor
 .top select { margin-inline-start: 6px; padding: 3px 6px; font: 13px "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
   border: 1.6px solid var(--ink); border-radius: var(--r2); background: var(--card); color: var(--ink); }
 .top .ghost { color: var(--ink); }
+/* [2026-12-06] choice of the bordereau when a dossier holds several BPDE */
+#bpdeDoc { flex: 1 1 100%; min-width: 0; padding: 4px 6px; font: 13px "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  border: 1.6px solid var(--ink); border-radius: var(--r2); background: var(--card); color: var(--ink); }
+#bpdeDoc[hidden] { display: none; }
 .top .ghost::before { border-color: var(--ink); filter: url(#rough-c); }
 .spacer { flex: 1; }
 .badge { background: var(--t-go); color: var(--c-go); padding: 3px 12px; border-radius: var(--r3); font-size: 12px;

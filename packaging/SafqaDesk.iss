@@ -1,6 +1,9 @@
 ; SafqaDesk Windows installer in the six official UN languages [2026-11-30]
 ; Arabic, Chinese (Simplified), English, French, Russian, Spanish.
 ; Build: packaging\build_installer.bat (PyInstaller bundle first, then this script).
+; [2026-12-06] Packages the window build (packaging\desktop.py -> build\dist_desktop): SafqaDesk
+; opens in its own window, with no browser and no console. Installing over the console version
+; replaces it (see [InstallDelete]).
 ;
 ; Wizard: language -> Welcome -> Folder -> Shortcuts -> Ready -> Install -> Finish (launch).
 ; The language picked here is written to {app}\lang.txt and becomes the app's
@@ -62,7 +65,7 @@ spanish.AppComment=Análisis de pliegos (DCE) y auditoría BPDE
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\build\dist\SafqaDesk\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\dist_desktop\SafqaDesk\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "{cm:AppComment}"
@@ -71,6 +74,10 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "{cm:App
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[InstallDelete]
+; old console bundle: its libraries are not all in the window build
+Type: filesandordirs; Name: "{app}\_internal"
 
 [UninstallDelete]
 Type: files; Name: "{app}\lang.txt"

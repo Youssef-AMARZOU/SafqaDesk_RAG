@@ -51,7 +51,19 @@ async function loadDocs() {
   renderDocs(); renderTabs(); showPage();
 }
 
+// [2026-12-06] A dossier may hold several BPDE: the user picks the one to audit and export.
+function renderBpdeChoice() {
+  const sel = $("#bpdeDoc");
+  const bpdes = (state.tender ? state.docs : []).filter((d) => d.kind === "BPDE").map((d) => d.doc);
+  const keep = bpdes.includes(sel.value) ? sel.value : bpdes[0];
+  sel.innerHTML = bpdes.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+  if (keep) sel.value = keep;
+  sel.hidden = bpdes.length < 2;
+}
+const bpdeQuery = () => { const d = $("#bpdeDoc").value; return d ? `?doc=${encodeURIComponent(d)}` : ""; };
+
 function renderDocs() {
+  renderBpdeChoice();
   $("#docList").innerHTML = state.docs.map((d) => `
     <li data-doc="${esc(d.doc)}" class="${d.doc === state.doc ? "active" : ""}">
       <span class="top"><span class="kind">${esc(d.kind)}</span>
@@ -145,8 +157,8 @@ async function runAudit() {
   if (!state.tender) return;
   $("#bpdeOut").innerHTML = `<p class="hint">${t("auditing")}</p>`;
   try {
-    state.lastAudit = await api(tUrl("/bpde"));
-    $("#exportXlsx").href = tUrl("/bpde.xlsx");
+    state.lastAudit = await api(tUrl("/bpde" + bpdeQuery()));
+    $("#exportXlsx").href = tUrl("/bpde.xlsx" + bpdeQuery());
     renderAudit();
   } catch (e) { state.lastAudit = null; $("#bpdeOut").innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
 }
@@ -242,7 +254,8 @@ document.querySelectorAll(".panel-tabs button").forEach((b) => b.addEventListene
   $("#panel-qa").hidden = b.dataset.panel !== "qa";
   $("#panel-bpde").hidden = b.dataset.panel !== "bpde";
 }));
-$("#exportXlsx").addEventListener("click", (e) => { if (!state.tender) e.preventDefault(); else e.currentTarget.href = tUrl("/bpde.xlsx"); });
+$("#exportXlsx").addEventListener("click", (e) => { if (!state.tender) e.preventDefault(); else e.currentTarget.href = tUrl("/bpde.xlsx" + bpdeQuery()); });
+$("#bpdeDoc").addEventListener("change", () => { state.lastAudit = null; runAudit(); });
 
 // ---------- AI model panel [2026-11-30] ----------
 const ai = { presets: {}, settings: null, envOverride: false };

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -179,9 +180,11 @@ def bpde(tid: str, doc: str | None = None):
 def bpde_xlsx(tid: str, doc: str | None = None):
     t = _tender(tid)
     result = _bpde_result(t, doc)
-    out = Path(tempfile.gettempdir()) / f"SafqaDesk_BPDE_{t.id}.xlsx"
+    # [2026-12-06] the audited bordereau is named in the file: a dossier may hold several
+    stem = re.sub(r"[^\w\- ]+", "_", Path(result["doc"]).stem).strip() or "BPDE"
+    out = Path(tempfile.gettempdir()) / f"SafqaDesk_BPDE_{t.id}_{stem}.xlsx"
     export_xlsx(result, out)
-    return FileResponse(out, filename=f"BPDE_audit_{t.id}.xlsx",
+    return FileResponse(out, filename=f"BPDE_audit_{t.id}_{stem}.xlsx",
                         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
