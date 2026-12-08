@@ -1,14 +1,19 @@
 # Build + SignPath code signing + GitHub Release [2026-12-02]
+# Revised [2026-12-08]: absolute --add-data paths (PyInstaller resolves them
+# against the spec directory, not the working directory) and a graceful
+# unsigned fallback while SignPath is not configured yet.
 #
 # Triggers on every version tag (v*). Runs on a GitHub-hosted Windows runner:
 #   tests -> PyInstaller bundle -> Inno Setup installer -> SignPath signs the
-#   .exe -> the signed installer replaces the asset on the GitHub Release.
+#   .exe -> the installer replaces the asset on the GitHub Release.
 #
 # Required repository configuration (Settings -> Secrets and variables):
 #   Secret  SIGNPATH_API_TOKEN            SignPath API token (submitter on the project)
 #   Variable SIGNPATH_ORGANIZATION_ID     SignPath organization GUID
 #   Variable SIGNPATH_PROJECT_SLUG        e.g. safqadesk
 #   Variable SIGNPATH_SIGNING_POLICY_SLUG e.g. release-signing
+# While any of these is missing the workflow still builds and releases, but the
+# installer is left UNSIGNED and the run emits a warning.
 #
 # SignPath prerequisites: the repository must be added as a GitHub project in
 # SignPath (signpath.org -> open source program) and the SignPath GitHub App
@@ -48,18 +53,24 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      # Relative --add-data sources are resolved against the directory of the
+      # generated spec (--specpath), not the working directory, so every path
+      # passed to PyInstaller here is absolute.
       - name: Build PyInstaller bundle
+        shell: pwsh
         run: >
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name SafqaDesk
-          --icon packaging/safqadesk.ico
-          --add-data "safqadesk/static;safqadesk/static"
-          --add-data "packaging/safqadesk.ico;."
-          --paths .
+          --icon "$env:GITHUB_WORKSPACE/packaging/safqadesk.ico"
+          --add-data "$env:GITHUB_WORKSPACE/safqadesk/static;safqadesk/static"
+          --add-data "$env:GITHUB_WORKSPACE/packaging/safqadesk.ico;."
+          --paths "$env:GITHUB_WORKSPACE"
           --collect-submodules uvicorn
           --hidden-import safqadesk.server
           --collect-all webview
-          --distpath build/dist_desktop --workpath build/work_desktop --specpath build/spec_desktop
-          packaging/desktop.py
+          --distpath "$env:GITHUB_WORKSPACE/build/dist_desktop"
+          --workpath "$env:GITHUB_WORKSPACE/build/work_desktop"
+          --specpath "$env:GITHUB_WORKSPACE/build/spec_desktop"
+          "$env:GITHUB_WORKSPACE/packaging/desktop.py"
 
       - name: Install Inno Setup 6
         run: choco install innosetup --no-progress -y
@@ -92,8 +103,28 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Check SignPath configuration
+        id: signpath_config
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        shell: pwsh
+        run: |
+          $ok = $env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID -and
+                $env:SIGNPATH_PROJECT_SLUG -and $env:SIGNPATH_SIGNING_POLICY_SLUG
+          if ($ok) { "enabled=true" >> $env:GITHUB_OUTPUT }
+          else {
+            "enabled=false" >> $env:GITHUB_OUTPUT
+            Write-Warning "SignPath is NOT configured - the installer will be released UNSIGNED."
+            Write-Warning "Set the secret SIGNPATH_API_TOKEN and the variables"
+            Write-Warning "SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG."
+          }
+
       - name: Sign with SignPath
         id: signpath
+        if: steps.signpath_config.outputs.enabled == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -106,6 +137,7 @@ jobs:
           skip-decompress: true
 
       - name: Verify signature
+        if: steps.signpath_config.outputs.enabled == 'true'
         shell: pwsh
         run: |
           $exe = Get-ChildItem -Path build\signed -Filter *.exe | Select-Object -First 1
@@ -116,20 +148,29 @@ jobs:
           if ($sig.Status -ne 'Valid') { throw "Signature status is $($sig.Status)" }
 
       - name: Upload signed artifact
+        if: steps.signpath_config.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: safqadesk-setup-signed
           path: build/signed/*
           if-no-files-found: error
 
-      - name: Attach signed installer to release
+      - name: Attach installer to release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $exe = Get-ChildItem -Path build\signed -Filter *.exe | Select-Object -First 1
+          $signed = Get-ChildItem -Path build\signed -Filter *.exe -ErrorAction SilentlyContinue |
+                    Select-Object -First 1
+          if ($signed) {
+            $exe = $signed
+            Write-Host "Attaching SIGNED installer: $($exe.Name)"
+          } else {
+            $exe = Get-Item "${{ steps.version.outputs.path }}"
+            Write-Host "Attaching UNSIGNED installer: $($exe.Name)"
+          }
           gh release view $tag --repo "${{ github.repository }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --repo "${{ github.repository }}" `
