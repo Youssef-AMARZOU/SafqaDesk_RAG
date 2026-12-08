@@ -212,7 +212,7 @@ can take over:
 
 ### Option A — Windows installer
 
-Download `SafqaDesk-Setup-0.1.0.exe` (see *Releases*) and run it. Per-user
+Download `SafqaDesk-Setup-0.1.1.exe` (see *Releases*) and run it. Per-user
 install, **no admin rights**. The wizard ships in the six languages; the
 language you pick becomes the app's default. Folders in
 `%USERPROFILE%\SafqaDesk_Dossiers` survive uninstall. The installer is not
@@ -243,7 +243,7 @@ packaging\build_installer.bat
 
 Requires Inno Setup 6.5+ (`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`).
 The script creates a clean venv, bundles the app with PyInstaller, then
-produces `build\installer\SafqaDesk-Setup-0.1.0.exe`.
+produces `build\installer\SafqaDesk-Setup-0.1.1.exe`.
 
 ## 7. How to name your files
 

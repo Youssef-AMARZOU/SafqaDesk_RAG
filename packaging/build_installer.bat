@@ -12,4 +12,4 @@ set ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe
 if not exist "%ISCC%" set ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe
 "%ISCC%" packaging\SafqaDesk.iss || exit /b 1
 echo.
-echo Installer: build\installer\SafqaDesk-Setup-0.1.0.exe
+echo Installer: build\installer\SafqaDesk-Setup-0.1.1.exe

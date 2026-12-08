@@ -11,7 +11,7 @@
 ; Tender files live in %USERPROFILE%\SafqaDesk_Dossiers and are NOT removed on uninstall.
 
 #define AppName "SafqaDesk"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.1"
 #define AppExe "SafqaDesk.exe"
 
 [Setup]

@@ -211,7 +211,7 @@ Une annexe scannée n'a pas de couche texte : SafqaDesk le dit (« 6 p. scannée
 
 ### Option A — installateur Windows
 
-Téléchargez `SafqaDesk-Setup-0.1.0.exe` (onglet *Releases*), lancez-le.
+Téléchargez `SafqaDesk-Setup-0.1.1.exe` (onglet *Releases*), lancez-le.
 Installation par utilisateur, **sans administrateur**. Le wizard existe dans les
 six langues ; la langue choisie devient celle de l'application. Les dossiers dans
 `%USERPROFILE%\SafqaDesk_Dossiers` survivent à la désinstallation.
@@ -242,7 +242,7 @@ packaging\build_installer.bat
 
 Inno Setup 6.5+ requis (`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`).
 Le script crée un venv propre, empaquette avec PyInstaller, puis produit
-`build\installer\SafqaDesk-Setup-0.1.0.exe`.
+`build\installer\SafqaDesk-Setup-0.1.1.exe`.
 
 ## 7. Comment nommer ses fichiers
 

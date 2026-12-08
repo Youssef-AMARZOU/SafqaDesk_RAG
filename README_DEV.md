@@ -454,7 +454,7 @@ Six UN languages (AR, ZH, EN, FR, RU, ES) with right-to-left layout for Arabic.
 ## 15. Packaging
 
 - `packaging/build_installer.bat`: clean venv in `build/venv` → PyInstaller →
-  Inno Setup 6.5+ → `build/installer/SafqaDesk-Setup-0.1.0.exe`.
+  Inno Setup 6.5+ → `build/installer/SafqaDesk-Setup-0.1.1.exe`.
 - **`multiprocessing.freeze_support()`** is called in the packaged entry point:
   without it the spawn-based extraction child re-imports the frozen app and
   deadlocks. This is the one packaging detail that silently breaks §3.
